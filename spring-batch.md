@@ -132,3 +132,23 @@ public static void main(String[] args) {
     - 개발자가 종료를 알려주지 않고, 데이터의 끝을 감지하여 자동으로 종료
     - itemReader는 데이터를 하나씩 읽다가 마지막 데이터를 읽으면 null을 반환
     - ItemReader의 읽기 작업이 끝나면, ItemProcessor와 ItemWriter가 작업을 시작
+
+---
+
+### JobParameter
+
+- 배치 실행 시점에 필요한 값을 동적으로 주입
+- JobParameter
+    - 배치 Job을 실행할 때, 외부에서 주입하는 파라미터 묶음
+    - 동적인 값을 처리하기 위해 사용
+    - 코드의 수정이나 재배포 필요가 없음
+
+```bash
+./gradlew bootRun --args='--spring.batch.job.name=simpleJob paramkey=paramvalue'
+```
+
+- @StepScope
+    - Spring Bean으로 등록된 대상은 Spring Application이 로드될 때 Application Context에 등록
+    - 배치에서 사용되며 Job Parameter를 받는 Bean은 파라미터를 외부에서 주입받기 때문에 Application 로드 시점에 Bean 생성이 불가능
+    - 따라서, 지연된 Bean 생성으로 외부에서 주입받을 수 있도록 처리하는 역할
+    
