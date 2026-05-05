@@ -151,4 +151,27 @@ public static void main(String[] args) {
     - Spring Bean으로 등록된 대상은 Spring Application이 로드될 때 Application Context에 등록
     - 배치에서 사용되며 Job Parameter를 받는 Bean은 파라미터를 외부에서 주입받기 때문에 Application 로드 시점에 Bean 생성이 불가능
     - 따라서, 지연된 Bean 생성으로 외부에서 주입받을 수 있도록 처리하는 역할
-    
+
+
+--- 
+
+### Listener
+
+- 배치 작업은 백그라운드로 실행되기 때문에 눈으로 확인이 어려움
+- 배치의 주요 시점을 감지하여 원하는 로직을 끼워넣을 수 있도록 하는 인터페이스
+- 역할
+    - 모니터링, 알림 발송, 데이터 초기화 등
+
+- JobExecutionListener
+    - Job 전체의 Life Cycle 감시
+    - beforeJob: Job 실행 직전에 실행
+    - afterJob: Job 종료 직후에 실행
+
+- StepExecutionListener
+    - Step 실행의 시작, 종료 시점에 호출되는 인터페이스
+    - beforeStep: Step 실행 직전에 실행
+        - StepExcution 객체를 통해 Step의 메타데이터에 접근
+        - Step 실행 전 사전 점검에 활용 등
+    - afterStep: Step 종료 직후에 실행
+        - 반환 값 조작 가능
+        - 통계 확인 가능: getReadCount(), getWriteCount() 등
