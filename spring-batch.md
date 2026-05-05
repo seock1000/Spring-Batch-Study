@@ -23,3 +23,112 @@ Batch 실무 활용 예시
 - 데이터 정리: 오래된 로그 삭제, 데이터 아카이빙
 - 대규모 데이터 migration
 
+---
+
+### Spring Batch 6
+
+- 표준화된 컴포넌트 제공
+    - **Job**: 배치 처리의 최상위 단위
+    - **Step**: Job을 구성하는 독립적인 작업 단계
+    - **JobOperator**: Job을 실행시키는 엔진 역할
+    - **ItemReader / Processor / Writer**: 데이터를 읽고, 가공하고, 쓰는 핵심 인터페이스
+    - **JobRepository**: 배치 실행 과정(성공/실패/시간)을 DB에 기록하고 관리하는 저장소
+    - **ExecutionContext**: 배치 실행 중 공유되는 데이터 저장소 (장애 발생 시 복구의 실마리)
+- 다양한 데이터 소스 지원
+    - RDB, JSON, XML 등
+    - ItemReader, ItemWriter로 구현체 생성 가능
+- 장애 복구
+    - 실패 지점에서 재시작 가능
+- 테스트 최적화
+    - 스프링 테스트 툴 그대로 사용
+- @Configuration으로 환경 설정 
+
+
+---
+
+### 핵심 컴포넌트 
+
+![alt text](image.png)
+
+### Job
+- 일감
+- 배치처리의 가장 큰 단위
+
+### Step
+- Job을 구성, 실제 작업의 단위
+- 하나의 Job은 여러 Step으로 구성될 수 있음
+
+### JobRepository
+- 배치 실행에서 기록된 메타데이터(시작/종료시간, 성공/실패여부, 읽은 데이터 수)를 DB에 기록하고 조회
+- 배치 작업 이후 모니터링 데이터 생성
+
+### JobOperator
+- JobLauncher 포함 중지/재시작 등 기능 제공 인터페이스
+- 운영 조작 패널 역할
+- 내부적으로 JobLauncher를 포함하여 Job 구동
+
+---
+
+### Spring Batch 메인 메서드
+
+```java
+public static void main(String[] args) {
+        // 스프링 배치의 실행 결과를 외부 어플리케이션(OS, 외부 스케줄러 등)에게 정확히 알리기 위한 표준 패턴
+        // batch 0: 정상종료, 0이외의 값: 비정상종료
+        System.exit(SpringApplication.exit(SpringApplication.run(SyBatchSystemApplication.class, args)));
+    }
+```
+
+---
+
+### Tasklet 지향 처리
+
+- tasklet: 작고 단순한 작업 하나
+    - 단순하고 독립작업 처리 시 사용
+    - 단발성 작업: 파일 관리, 단순 DB 작업, 알림 전송, shell script 실행 등
+- Tasklet 인터페이스
+    - 반환형: RepeatStatus
+        - RepeatStatus.FINISHED: 모든 작업 완료. 종료
+        - RepeatStatus.CONTINUABLE: 계속 작업 실행
+    - param1 StepContribution: 현재 Step이 얼마나 진행됐는지 기록하는 객체
+    - param2 ChunkContext: 작업 수행에 필요한 정보가 담긴 객체(JobParameter(외부) / ExcutionContext(이전단계))
+- tasklet은 tasklet마다 하나의 트랜잭션 생성
+
+- ResourcelessTransactionManager
+    - DB와 연결되지 않은 껍데기만 있는 TransactionManager
+    - 형식적인 트랜잭션매니저, DB Commit, Rollback은 수행하지 않음
+
+
+---
+
+### Chunk 지향 처리
+
+- Chunk: 크고 무거운 데이터의 덩어리
+- 대용량 처리시 유리 
+    - 100만개의 데이터 처리시 작은 단위(ex. 100개)씩 처리
+- 실패 시 chunk 단위 재처리
+- Chunk 지향 인터페이스
+    - ItemReader(읽고), ItemProcessor(가공하고), ItemWriter(쓰기) 구현하여 사용
+
+- ItemReader
+    - 데이터 저장소에서 데이터를 읽어오는 인터페이스
+    - read() 메서드로 동작
+        - item을 하나씩 read
+        - null을 반환하면 해당 step의 읽기 종료
+
+- ItemProcessor
+    - 읽은 데이터를 가공할 때 사용
+    - read 후 writer에 넘기기 위해 데이터 가공 처리
+    - process() 메서드로 동작
+        - item을 하나씩 read
+        - null을 반환하면 해당 데이터는 writer로 넘기지 않고 삭제(filter) 처리
+
+- ItemWriter
+    - process로부터 전달받은 데이터를 최종 저장
+    - 설정된 chunk size 만큼 데이터를 모았다가 write()로 bulk insert 처리
+
+
+- Chunk의 마지막 판단 기준
+    - 개발자가 종료를 알려주지 않고, 데이터의 끝을 감지하여 자동으로 종료
+    - itemReader는 데이터를 하나씩 읽다가 마지막 데이터를 읽으면 null을 반환
+    - ItemReader의 읽기 작업이 끝나면, ItemProcessor와 ItemWriter가 작업을 시작
