@@ -175,3 +175,52 @@ public static void main(String[] args) {
     - afterStep: Step 종료 직후에 실행
         - 반환 값 조작 가능
         - 통계 확인 가능: getReadCount(), getWriteCount() 등
+
+---
+
+### Jenkins 연동
+
+1. build 후 jar 절대경로 추출
+```bash
+    ./gradlew clean build -x test
+```
+2. Jenkins war 설치 및 Jenkins 설치 경로에서 실행
+
+    [https://updates.jenkins.io/download/war/]
+
+```bash
+    java -jar jenkins.war --httpPort=9000
+```
+
+3. 실행 터미널에 표시되는 비밀번호로 localhost:9000 접속
+
+4. Install Suggested Plugins로 플러그인 설치 -> Admin 계정 생성
+
+5. Jenkins 배치등록
+
+    5-1. 대시보드 메인에서 Create a Job 선택
+    5-2. Freestyle Project 선택
+    5-3. Build Step에서 Excute Shell 선택
+    5-4. Shell Script 지정
+
+        
+        echo "[젠킨스] 정산 배치를 시작합니다."
+
+        # 실습용 고정 날짜(강의 듣는 날짜 - 7) (나중엔 $(date ...) 명령어로 자동화 가능) 
+        TARGET_DATE="2026-01-21"
+
+        echo "정산 대상 날짜: $TARGET_DATE"
+
+        # 자바 실행 (파라미터 주입)
+        java -jar 해당 jar 파일의 절대 경로 \
+            --job.name=settlementJob \
+            targetDate=$TARGET_DATE \
+            time=$(date +%s)
+    
+    5-5. Triggers -> Build periodically: Timezone과 cron 식 기입
+
+        TZ=Asia/Seoul
+        0 1 * * *
+    
+
+    

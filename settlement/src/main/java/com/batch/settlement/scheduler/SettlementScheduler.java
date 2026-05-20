@@ -24,7 +24,7 @@ public class SettlementScheduler {
     private final JobOperator jobOperator;
     private final Job settlementJob; // 지정한 Job 명칭에 맞는 Job을 주입.
 
-    @Scheduled(cron = "0 11 23 * * ?") // 매일 새벽 1시에 실행
+    @Scheduled(cron = "0 11 20 * * ?") // 매일 새벽 1시에 실행
     // JobOperator 예외 throws
     public void runSettlementJob() throws JobInstanceAlreadyCompleteException, InvalidJobParametersException, JobExecutionAlreadyRunningException, JobRestartException {
         JobParameters jobParameters = new JobParametersBuilder()
